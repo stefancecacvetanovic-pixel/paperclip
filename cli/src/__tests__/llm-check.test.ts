@@ -4,7 +4,6 @@ import type { PaperclipConfig } from "../config/schema.js";
 
 const config = { llm: { provider: "claude", apiKey: "fixture-key" } } as unknown as PaperclipConfig;
 
-/** Answers like the Claude API: listing models needs only a valid key, a message needs a served model. */
 function claudeApi(keyIsValid: boolean) {
   return vi.fn(async (url: string | URL | Request) => {
     if (!keyIsValid) return new Response("{}", { status: 401 });

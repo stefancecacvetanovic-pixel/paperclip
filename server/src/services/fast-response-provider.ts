@@ -225,7 +225,6 @@ export async function runTextGenerationProvider(
       },
     };
     const route = input.metadata.routing;
-    // These Claude models cannot turn thinking off, and thinking counts toward the output limit.
     const claudeAlwaysThinks = /claude-(?:opus-5[-.][5-9]|sonnet-5[-.][6-9]|fable-5|mythos-5)/.test(input.model);
     const providerOptions: NonNullable<
       Parameters<typeof generateText>[0]["providerOptions"]
