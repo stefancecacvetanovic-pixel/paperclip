@@ -15,7 +15,7 @@ This skill coordinates:
 - stable changelog drafting via `release-changelog`
 - canary verification and publish status from `master`
 - Docker smoke testing via `scripts/docker-onboard-smoke.sh`
-- manual stable promotion from a chosen source ref
+- manual stable promotion of a soaked beta
 - GitHub Release creation
 - website / announcement follow-up tasks
 
@@ -53,15 +53,15 @@ Collect these inputs up front:
 
 ## Step 0 — Release Model
 
-Paperclip now uses a commit-driven release model:
+Paperclip uses a commit-driven release model. `doc/RELEASING.md` is the full runbook:
 
-1. every push to `master` publishes a canary automatically
-2. canaries use `YYYY.MDD.P-canary.N`
-3. stable releases use `YYYY.MDD.P`
-4. the middle slot is `MDD`, where `M` is the UTC month and `DD` is the zero-padded UTC day
-5. the stable patch slot increments when more than one stable ships on the same UTC date
-6. stable releases are manually promoted from a chosen tested commit or canary source commit
-7. only stable releases get `releases/vYYYY.MDD.P.md`, git tag `vYYYY.MDD.P`, and a GitHub Release
+1. every push to `master` publishes a canary automatically, as `YYYY.MDD.P-canary.N`
+2. once a night, the newest green canary is smoke-tested and republished as the nightly
+3. betas are manual, human-approved promotions of a chosen nightly
+4. stable releases promote a beta that has soaked for at least 3 days; skipping the soak needs a written justification
+5. stable releases use `YYYY.MDD.P`, where `M` is the UTC month and `DD` is the zero-padded UTC day
+6. the stable patch slot increments when more than one stable ships on the same UTC date
+7. only stable releases get git tag `vYYYY.MDD.P`, a GitHub Release, and a final `releases/vYYYY.MDD.P.md`
 
 Critical consequences:
 
@@ -79,8 +79,8 @@ For canary validation:
 
 For stable promotion:
 
-1. choose the tested source ref
-2. confirm it is the exact SHA you want to promote
+1. choose the beta to promote; its source commit is the `source_ref` (`git rev-parse 'beta/v<beta-version>^{commit}'`)
+2. confirm that beta has soaked for at least 3 days with no open blockers
 3. resolve the target stable version with `./scripts/release.sh stable --date YYYY-MM-DD --print-version`
 
 Useful commands:
@@ -93,9 +93,9 @@ npm view paperclipai@canary version
 
 ## Step 2 — Draft the Stable Changelog
 
-Stable changelog files live at:
+Stable notes are drafted during the beta soak at:
 
-- `releases/vYYYY.MDD.P.md`
+- `releases/beta/v<beta-version>.md` (merged to `master` before the stable runs)
 
 Invoke `release-changelog` and generate or update the stable notes only.
 
@@ -103,7 +103,7 @@ Rules:
 
 - review the draft with a human before publish
 - preserve manual edits if the file already exists
-- keep the filename stable-only
+- do not create `releases/vYYYY.MDD.P.md` yourself for a promoted beta; the workflow opens the rename after the stable ships
 - do not create a canary changelog file
 
 ## Step 3 — Verify the Candidate SHA
@@ -176,14 +176,16 @@ The normal stable path is manual `workflow_dispatch` on:
 
 Inputs:
 
-- `source_ref`
+- `channel`: `stable`
+- `source_ref`: the source commit of the beta you are promoting
 - `stable_date`
+- `skip_soak_justification`: leave empty for normal releases; a written reason is required when the source has not soaked as a beta for 3 days
 - `dry_run`
 
 Before live stable:
 
 1. resolve the target stable version with `./scripts/release.sh stable --date YYYY-MM-DD --print-version`
-2. ensure `releases/vYYYY.MDD.P.md` exists on the source ref
+2. ensure the notes PR adding `releases/beta/v<beta-version>.md` is merged on `master` (or, for a `candidate/release-*` fix build, that the branch carries `releases/vYYYY.MDD.P.md`)
 3. run the stable workflow in dry-run mode first when practical
 4. then run the real stable publish
 
@@ -193,7 +195,7 @@ The stable workflow:
 - computes the next stable patch slot for the chosen UTC date
 - publishes `YYYY.MDD.P` under dist-tag `latest`
 - creates git tag `vYYYY.MDD.P`
-- creates or updates the GitHub Release from `releases/vYYYY.MDD.P.md`
+- creates or updates the GitHub Release from the beta's notes file, then pushes a `release-notes/v<version>-canonicalize` branch that renames it to `releases/vYYYY.MDD.P.md`; open and merge that PR
 
 Local emergency/manual commands:
 

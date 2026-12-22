@@ -25,6 +25,16 @@ const chatResponse = () => ({
     cost: 0.00001,
   },
 });
+const claudeResponse = (model: string) => ({
+  id: "msg_1",
+  type: "message",
+  role: "assistant",
+  model,
+  content: [{ type: "text", text: ack }],
+  stop_reason: "end_turn",
+  stop_sequence: null,
+  usage: { input_tokens: 100, output_tokens: 15 },
+});
 const response = (body: unknown) =>
   new Response(JSON.stringify(body), {
     headers: { "content-type": "application/json" },
@@ -381,6 +391,38 @@ describe("fast response provider", () => {
       256,
     );
   });
+  it.each([
+    ["claude-opus-5-5", { effort: "low" }],
+    ["claude-opus-5-6", { effort: "low" }],
+    ["claude-sonnet-5-6", { effort: "low" }],
+    ["claude-fable-5-2", { effort: "low" }],
+  ])("leaves room for thinking on %s, which cannot turn it off", async (model, outputConfig) => {
+    const fetch = vi.fn(async () => response(claudeResponse(model)));
+    const result = await runFastResponseProvider(
+      { ...input({ provider: "anthropic", method: "api_key" }), model },
+      { fetch },
+    );
+    expect(result.text).toBe(ack);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.thinking).toBeUndefined();
+    expect(body.output_config).toEqual(outputConfig);
+    expect(body.max_tokens).toBe(256 + 2_048);
+  });
+  it.each(["claude-haiku-5-5", "claude-haiku-4-5", "claude-opus-5"])(
+    "keeps thinking off and the short limit on %s",
+    async (model) => {
+      const fetch = vi.fn(async () => response(claudeResponse(model)));
+      await runFastResponseProvider(
+        { ...input({ provider: "anthropic", method: "api_key" }), model },
+        { fetch },
+      );
+      const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+      const body = JSON.parse(String(init.body));
+      expect(body.thinking).toEqual({ type: "disabled" });
+      expect(body.max_tokens).toBe(256);
+    },
+  );
   it("supports Bedrock region, bearer key and Converse", async () => {
     const fetch = vi.fn(async () =>
       response({

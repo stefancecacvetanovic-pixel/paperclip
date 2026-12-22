@@ -15,6 +15,8 @@ description: >
 
 Paperclip's UI is a professional-grade control plane — dense, keyboard-driven, dark-themed by default. Every pixel earns its place.
 
+`DESIGN.md` at the repo root is the source of truth for UI design decisions. Read it first, and follow it where this guide disagrees.
+
 **Always use with:** `frontend-design` (visual polish) and `web-design-guidelines` (web best practices).
 
 ---
@@ -104,19 +106,20 @@ Use these exact patterns — do not invent new ones:
 
 ### Status Colors (consistent across all entities)
 
-Defined in `StatusBadge.tsx` and `StatusIcon.tsx`:
+Defined in `ui/src/lib/status-colors.ts` and rendered by `StatusBadge.tsx` and `StatusIcon.tsx`. Use those components rather than the color names:
 
 | Status | Color | Entity types |
 |--------|-------|-------------|
-| active, achieved, completed, succeeded, approved, done | Green shades | Agents, goals, issues, approvals |
-| running | Cyan | Agents |
-| paused | Orange | Agents |
-| idle, pending | Yellow | Agents, approvals |
-| failed, error, rejected, blocked | Red shades | Runs, agents, approvals, issues |
+| active, achieved, completed, succeeded, approved, done | Green shades | Agents, goals, tasks, approvals |
+| running | Blue | Agents |
+| paused | Amber | Agents |
+| idle | Neutral gray | Agents |
+| pending | Yellow | Approvals |
+| failed, error, rejected, blocked | Red shades | Runs, agents, approvals, tasks |
 | archived, planned, backlog, cancelled | Neutral gray | Various |
-| todo | Blue | Issues |
-| in_progress | Indigo | Issues |
-| in_review | Violet | Issues |
+| todo | Amber | Tasks |
+| in_progress | Blue | Tasks |
+| in_review | Violet | Tasks |
 
 ### Priority Icons
 
@@ -124,7 +127,7 @@ Defined in `PriorityIcon.tsx`: critical (red/AlertTriangle), high (orange/ArrowU
 
 ### Agent Status Dots
 
-Inline colored dots: running (cyan, animate-pulse), active (green), paused (yellow), error (red), offline (neutral).
+Inline colored dots: running (blue, animate-pulse), active (green), paused (yellow), error (red), offline (neutral).
 
 ---
 
@@ -215,12 +218,10 @@ Dashboard metrics in a responsive grid:
 
 ### Progress Bar (Budget)
 
-Color by threshold: green (<60%), yellow (60-85%), red (>85%):
+Use `QuotaBar` (`ui/src/components/QuotaBar.tsx`). It owns the thresholds and fills from the `--status-task-*` tokens:
 
 ```tsx
-<div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-  <div className="h-full rounded-full bg-green-400" style={{ width: `${pct}%` }} />
-</div>
+<QuotaBar label="Budget" percentUsed={pct} leftLabel="$45 of $100" />
 ```
 
 ### Comment Thread
@@ -233,7 +234,7 @@ Standard `<table>` with `text-xs`, header row with `bg-accent/20`, `font-mono` f
 
 ### Log Viewer
 
-`bg-neutral-950 rounded-lg p-3 font-mono text-xs` container. Color lines by level: default (foreground), WARN (yellow-400), ERROR (red-400), SYS (blue-300). Include live indicator dot when streaming.
+Use `LogViewer` (`ui/src/components/run-log/LogViewer.tsx`), which owns the container and the per-level colors for both themes. Include live indicator dot when streaming.
 
 ---
 
@@ -286,7 +287,7 @@ Three-zone layout defined in `Layout.tsx`:
 **Location:** `ui/src/pages/DesignGuide.tsx`
 **Route:** `/design-guide`
 
-This is the living showcase of every component and pattern in the app. It is the source of truth for how things look.
+This is the living showcase of every component and pattern in the app. `DESIGN.md` at the repo root decides how things should look; this page shows it.
 
 ### Rules
 

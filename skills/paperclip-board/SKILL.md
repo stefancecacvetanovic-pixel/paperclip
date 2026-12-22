@@ -120,8 +120,9 @@ curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-h
       "cwd": "/path/to/working/directory",
       "model": "sonnet"
     },
+    "instructionsBundle": {"files": {"AGENTS.md": "... the full system prompt from the template ..."}},
     "runtimeConfig": {
-      "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
+      "heartbeat": {"enabled": false, "wakeOnDemand": true}
     },
     "permissions": {"canCreateAgents": true},
     "budgetMonthlyCents": 10000
@@ -276,11 +277,11 @@ curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-h
     "adapterType": "claude_local",
     "adapterConfig": {
       "cwd": "/path/to/working/directory",
-      "model": "sonnet",
-      "systemPrompt": "... the full system prompt from the template ..."
+      "model": "sonnet"
     },
+    "instructionsBundle": {"files": {"AGENTS.md": "... the full system prompt from the template ..."}},
     "runtimeConfig": {
-      "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
+      "heartbeat": {"enabled": false, "wakeOnDemand": true}
     },
     "budgetMonthlyCents": 5000
   }'
@@ -316,15 +317,13 @@ Approve these updates? (approve all / review individually / edit)
 4. Only after approval, update each affected agent:
 
 ```bash
-# Fetch current config first (write-path freshness)
-curl -sS "$PAPERCLIP_API_URL/api/agents/{agentId}"
+# Read the current instructions first (write-path freshness); keep contentHash from the response
+curl -sS "$PAPERCLIP_API_URL/api/agents/{agentId}/instructions-bundle/file?path=AGENTS.md"
 
-# Update the agent's config with new escalation paths
-curl -sS -X PATCH "$PAPERCLIP_API_URL/api/agents/{agentId}" \
+# Save the full file with the new escalation paths
+curl -sS -X PUT "$PAPERCLIP_API_URL/api/agents/{agentId}/instructions-bundle/file" \
   -H "Content-Type: application/json" \
-  -d '{
-    "adapterConfig": { ... updated config with new Collaboration section ... }
-  }'
+  -d '{"path": "AGENTS.md", "content": "... full updated file ...", "baseHash": "{contentHash}"}'
 ```
 
 5. Log the changes and reasoning in the decision log.
@@ -496,13 +495,13 @@ Three ways the user can edit system prompts:
 
 **In chat:** User describes changes, you update via API:
 ```bash
-# Always re-fetch before modifying
-curl -sS "$PAPERCLIP_API_URL/api/agents/{id}"
+# Read the current instructions first; keep contentHash from the response
+curl -sS "$PAPERCLIP_API_URL/api/agents/{id}/instructions-bundle/file?path=AGENTS.md"
 
-# Then update
-curl -sS -X PATCH "$PAPERCLIP_API_URL/api/agents/{id}" \
+# Then save the full updated file
+curl -sS -X PUT "$PAPERCLIP_API_URL/api/agents/{id}/instructions-bundle/file" \
   -H "Content-Type: application/json" \
-  -d '{"adapterConfig": { ... updated config ... }}'
+  -d '{"path": "AGENTS.md", "content": "... full updated file ...", "baseHash": "{contentHash}"}'
 ```
 
 **Direct file edit:** If the agent uses `instructionsFilePath`, the user can edit the file directly. When they tell you they're done, re-read the file and confirm changes.
@@ -518,7 +517,7 @@ Present as a changelog:
 ```
 Config History — @designer
 ──────────────────────────
-Rev 3 (2026-03-21 14:30) — changed: systemPrompt
+Rev 3 (2026-03-21 14:30) — changed: instructions
   Added UX research to expertise section
 
 Rev 2 (2026-03-21 10:15) — changed: budgetMonthlyCents
@@ -595,7 +594,7 @@ You cannot press keys, focus fields, or open the palette in their browser; descr
 ## Presentation Rules
 
 - Use markdown tables for lists (agents, tasks, costs)
-- Use bold for status values: **in_progress**, **blocked**, **completed**
+- Use bold for status values: **in_progress**, **blocked**, **done**
 - Always include web UI links: `View: {PAPERCLIP_API_URL}/{prefix}/issues/{identifier}`
 - For org charts: generate mermaid diagrams or ASCII art
 - Smart summaries: surface what needs attention first, then the rest
